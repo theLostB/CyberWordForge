@@ -14,59 +14,118 @@ type UserInfo = {
   useReverse: boolean;
 };
 
-// Enhanced leetspeak map
+// Enhanced leetspeak map based on common substitutions
 const leetSpeakMap: Record<string, string[]> = {
-  'a': ['4', '@', '/-\\', '∆'],
-  'b': ['8', '6', '|3', 'ß'],
-  'c': ['(', '{', '[', '©'],
-  'e': ['3', '€', '£', '∑'],
-  'g': ['9', '6', '&', 'С'],
-  'h': ['#', '|-|', '}{', 'н'],
-  'i': ['1', '!', '|', 'ï'],
-  'l': ['1', '|', '£', 'Ł'],
-  'o': ['0', '()', '[]', 'Ø'],
-  's': ['5', '$', '§', '∫'],
-  't': ['7', '+', '†', 'τ'],
+  'a': ['4', '@', '/-\\', '∆', 'α'],
+  'b': ['8', '6', '|3', 'ß', '13'],
+  'c': ['(', '{', '[', '©', '<'],
+  'd': ['|)', 'đ', 'ð'],
+  'e': ['3', '€', '£', '∑', 'ε'],
+  'f': ['|=', 'ƒ', 'ph'],
+  'g': ['9', '6', '&', 'С', 'γ'],
+  'h': ['#', '|-|', '}{', 'н', 'μ'],
+  'i': ['1', '!', '|', 'ï', 'î'],
+  'j': ['_|', 'ʝ'],
+  'k': ['|<', 'κ'],
+  'l': ['1', '|', '£', 'Ł', '|_'],
+  'm': ['|v|', 'м', '^^'],
+  'n': ['|\|', 'η', 'ñ'],
+  'o': ['0', '()', '[]', 'Ø', 'θ'],
+  'p': ['|°', 'þ', '|>'],
+  'q': ['9', '¶'],
+  'r': ['®', 'я', '|2'],
+  's': ['5', '$', '§', '∫', 'š'],
+  't': ['7', '+', '†', 'τ', '†'],
+  'u': ['|_|', 'µ', 'υ'],
+  'v': ['\/'],
+  'w': ['\/\/', 'ω', 'ш'],
   'x': ['×', '><', 'Ж', '✗'],
+  'y': ['¥', 'γ'],
   'z': ['2', 'ʒ', '≥', 'ž']
 };
 
-// Common patterns and substitutions
-const separators = ['', '.', '_', '-', '@', '#', '$', '!', '*', '&', '^', '~', '+'];
-const commonPatterns = ['123', '1234', '12345', '321', '666', '777', '007', '999', '111', '000'];
-const yearRange = Array.from({ length: 25 }, (_, i) => (2025 - i).toString());
-const specialEndings = ['!', '@', '#', '$', '%', '^', '&', '*', '?', '!!', '@@', '##', '$$'];
-
-// Markov chain for common password patterns
-const commonPatternTransitions: Record<string, string[]> = {
-  'a': ['b', 'n', 'r', 's', 't'],
-  'e': ['r', 'n', 's', 'a'],
-  'i': ['n', 'l', 't', 'o'],
-  'o': ['n', 'r', 'l', 'v'],
-  'n': ['g', 't', 'd', 'e'],
-  's': ['t', 'h', 'e', 'o'],
-  't': ['h', 'e', 'o', 'r'],
-  'h': ['e', 'a', 'i', 'o'],
-  'r': ['e', 'a', 'o', 'i'],
-  'l': ['e', 'i', 'o', 'y']
-};
-
-// Word mangling patterns
-const wordManglingRules = [
-  (word: string) => word.charAt(0).toUpperCase() + word.slice(1),
-  (word: string) => word.toUpperCase(),
-  (word: string) => word.split('').map((c, i) => i % 2 === 0 ? c.toUpperCase() : c).join(''),
-  (word: string) => word.split('').map((c, i) => i % 2 === 1 ? c.toUpperCase() : c).join(''),
+// Keyboard patterns for common password structures
+const keyboardPatterns = [
+  'qwerty', 'asdfgh', '123456', '654321', 'zxcvbn',
+  '1qaz', '2wsx', '3edc', '4rfv', '5tgb', '6yhn',
+  '7ujm', '8ik,', '9ol.', '0p;/',
 ];
 
-// Common password structures
-const commonPasswordStructures = [
-  (word: string) => word + '123',
-  (word: string) => word.charAt(0).toUpperCase() + word.slice(1) + '!',
-  (word: string) => word + '@2025',
-  (word: string) => word.toUpperCase() + '!@#',
-  (word: string) => word + word.split('').reverse().join(''),
+// Advanced separators (reduced space usage)
+const separators = [
+  '', '.', '_', '-', '@', '#', '$', '!', '*', '&', '^', '~', '+',
+  ':', ';', '=', '+', '<', '>', '|', '\\', '/',
 ];
+
+// Common password patterns from research
+const commonPatterns = [
+  '123', '1234', '12345', '321', '666', '777', '007', '999', '111', '000',
+  '69', '13', '88', '99', '00', '01', '02', '03', '04', '05',
+  'abc', 'xyz', 'qwe', 'asd', 'zxc',
+];
+
+// Advanced year patterns
+const currentYear = new Date().getFullYear();
+const yearPatterns = [
+  ...Array.from({ length: 50 }, (_, i) => (currentYear - i).toString()),
+  ...Array.from({ length: 50 }, (_, i) => (currentYear - i).toString().slice(2)),
+  ...Array.from({ length: 10 }, (_, i) => `20${i.toString().padStart(2, '0')}`),
+  ...Array.from({ length: 10 }, (_, i) => `19${(90 + i).toString()}`),
+];
+
+// Special endings based on password complexity requirements
+const specialEndings = [
+  '!', '@', '#', '$', '%', '^', '&', '*', '?',
+  '!!', '@@', '##', '$$', '!@#', '@#$', '#$%',
+  '123!', '456@', '789#', '000$',
+  '!2023', '@2024', '#2025',
+];
+
+// Password policy patterns
+const policyPatterns = [
+  (w: string) => w + '!1',
+  (w: string) => w.charAt(0).toUpperCase() + w.slice(1) + '123',
+  (w: string) => w + '@' + new Date().getFullYear(),
+  (w: string) => w.toUpperCase() + '!@#',
+  (w: string) => w + w.split('').reverse().join(''),
+  (w: string) => w.charAt(0).toUpperCase() + w.slice(1) + '@123',
+  (w: string) => w + '123!@#',
+];
+
+// Advanced name mutations
+const nameMutations = [
+  (name: string) => name.toLowerCase(),
+  (name: string) => name.toUpperCase(),
+  (name: string) => name.charAt(0).toUpperCase() + name.slice(1).toLowerCase(),
+  (name: string) => name.split('').map((c, i) => i % 2 ? c.toUpperCase() : c.toLowerCase()).join(''),
+  (name: string) => name.split('').map((c, i) => i % 2 ? c.toLowerCase() : c.toUpperCase()).join(''),
+  (name: string) => name.split('').join('.'),
+  (name: string) => name.split('').join('_'),
+];
+
+// Date format variations
+function* generateDateVariations(date: string): Generator<string> {
+  const d = new Date(date);
+  const day = d.getDate().toString().padStart(2, '0');
+  const month = (d.getMonth() + 1).toString().padStart(2, '0');
+  const year = d.getFullYear().toString();
+  const shortYear = year.slice(2);
+
+  const variations = [
+    `${day}${month}${year}`,
+    `${day}${month}${shortYear}`,
+    `${month}${day}${year}`,
+    `${month}${day}${shortYear}`,
+    `${day}-${month}-${year}`,
+    `${month}-${day}-${year}`,
+    `${day}${month}`,
+    `${month}${day}`,
+    `${day}${shortYear}`,
+    `${month}${shortYear}`,
+  ];
+
+  yield* variations;
+}
 
 export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
   const baseWords = new Set<string>();
@@ -90,32 +149,16 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
     return null;
   }
 
-  // Generate Markov chain variations
-  function* generateMarkovVariations(word: string): Generator<string[]> {
-    const chars = word.toLowerCase().split('');
-    for (let i = 0; i < chars.length - 1; i++) {
-      const transitions = commonPatternTransitions[chars[i]];
-      if (transitions) {
-        for (const nextChar of transitions) {
-          const newWord = chars.map((c, idx) => idx === i + 1 ? nextChar : c).join('');
-          const chunk = addWord(newWord);
-          if (chunk) yield chunk;
-        }
-      }
-    }
-  }
-
-  // Advanced word mangling
-  function* generateMangledVariations(word: string): Generator<string[]> {
-    for (const rule of wordManglingRules) {
-      const mangled = rule(word);
-      const chunk = addWord(mangled);
+  // Generate keyboard pattern variations
+  function* generateKeyboardVariations(word: string): Generator<string[]> {
+    for (const pattern of keyboardPatterns) {
+      const combined = word + pattern;
+      const chunk = addWord(combined);
       if (chunk) yield chunk;
 
-      // Add special endings to mangled versions
       if (info.useSpecialChars) {
         for (const ending of specialEndings) {
-          const withEnding = mangled + ending;
+          const withEnding = combined + ending;
           const chunk = addWord(withEnding);
           if (chunk) yield chunk;
         }
@@ -123,7 +166,7 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
     }
   }
 
-  // Generate leetspeak variations with advanced patterns
+  // Generate leetspeak variations
   function* generateLeetVariations(word: string): Generator<string[]> {
     if (!info.useLeetSpeak) return;
 
@@ -132,7 +175,6 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
       const leetChars = leetSpeakMap[chars[i]];
       if (leetChars) {
         for (const leetChar of leetChars) {
-          // Single character replacement
           const leetWord = chars.map((c, idx) => idx === i ? leetChar : c).join('');
           let chunk = addWord(leetWord);
           if (chunk) yield chunk;
@@ -144,7 +186,7 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
           }
 
           // Add year variations to leet versions
-          for (const year of yearRange.slice(0, 5)) { // Limit years for leet versions
+          for (const year of yearPatterns.slice(0, 10)) {
             chunk = addWord(leetWord + year);
             if (chunk) yield chunk;
           }
@@ -157,14 +199,22 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
   function* processWord(word: string): Generator<string[]> {
     if (!word) return;
 
-    // Base word
-    let chunk = addWord(word);
-    if (chunk) yield chunk;
-
-    // Generate variations
-    for (const structure of commonPasswordStructures) {
-      chunk = addWord(structure(word));
+    // Base mutations
+    for (const mutation of nameMutations) {
+      const mutated = mutation(word);
+      let chunk = addWord(mutated);
       if (chunk) yield chunk;
+
+      // Policy patterns
+      for (const pattern of policyPatterns) {
+        chunk = addWord(pattern(mutated));
+        if (chunk) yield chunk;
+      }
+    }
+
+    // Keyboard patterns
+    for (const chunk of generateKeyboardVariations(word)) {
+      yield chunk;
     }
 
     // Leetspeak variations
@@ -172,25 +222,12 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
       yield chunk;
     }
 
-    // Markov chain variations
-    for (const chunk of generateMarkovVariations(word)) {
-      yield chunk;
-    }
-
-    // Word mangling variations
-    for (const chunk of generateMangledVariations(word)) {
-      yield chunk;
-    }
-
-    // Reverse word if enabled
-    if (info.useReverse) {
-      const reversed = word.split('').reverse().join('');
-      chunk = addWord(reversed);
-      if (chunk) yield chunk;
-
-      // Apply variations to reversed word
-      for (const chunk of generateMangledVariations(reversed)) {
-        yield chunk;
+    // Date combinations if birthdate provided
+    if (info.birthDate) {
+      for (const dateVar of generateDateVariations(info.birthDate)) {
+        const combined = word + dateVar;
+        const chunk = addWord(combined);
+        if (chunk) yield chunk;
       }
     }
   }
@@ -204,11 +241,9 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
 
   // Generate combined variations
   for (const sep of separators) {
-    // Combine first and last name
     for (const chunk of processWord(`${info.firstName}${sep}${info.lastName}`)) {
       yield chunk;
     }
-    // Reverse combination
     if (sep) {
       for (const chunk of processWord(`${info.lastName}${sep}${info.firstName}`)) {
         yield chunk;
@@ -227,7 +262,6 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
       yield chunk;
     }
 
-    // Combine nicknames with last name
     for (const sep of separators) {
       if (sep) {
         for (const chunk of processWord(`${nickname}${sep}${info.lastName}`)) {
@@ -237,47 +271,18 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
     }
   }
 
-  if (currentChunk.length > 0) {
-    yield [...currentChunk];
-    currentChunk = [];
-  }
-
-  // Process birth date
-  if (info.birthDate) {
-    const date = new Date(info.birthDate);
-    const year = date.getFullYear().toString();
-    const shortYear = year.slice(2);
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const day = date.getDate().toString().padStart(2, '0');
-
-    const dateParts = [
-      month + day,
-      day + month,
-      year + month + day,
-      day + month + year,
-      month + day + shortYear
-    ];
-
-    for (const datePart of dateParts) {
-      for (const chunk of processWord(datePart)) {
-        yield chunk;
-      }
-    }
-  }
-
   // Process favorites with advanced combinations
   const favorites = [
     ...info.favoritePersons,
     ...info.favoriteMovies,
     ...info.favoriteColors
-  ].slice(0, 10); // Limit to first 10 favorites
+  ].slice(0, 10);
 
   for (const favorite of favorites) {
     for (const chunk of processWord(favorite)) {
       yield chunk;
     }
 
-    // Combine favorites with name variations
     for (const sep of separators) {
       if (sep) {
         for (const chunk of processWord(`${info.firstName}${sep}${favorite}`)) {

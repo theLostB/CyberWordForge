@@ -15,10 +15,11 @@ import { useSoundEffects } from "@/components/sound-effects";
 
 const LIST_SIZES = {
   small: { name: "Small", target: 1000, description: "~1,000 passwords" },
-  medium: { name: "Medium", target: 5000, description: "~5,000 passwords" },
-  big: { name: "Big", target: 10000, description: "~10,000 passwords" },
-  large: { name: "Large", target: 15000, description: "~15,000 passwords" },
-  larger: { name: "Larger", target: 20000, description: "~20,000+ passwords" }
+  medium: { name: "Medium", target: 10000, description: "~10,000 passwords" },
+  big: { name: "Big", target: 50000, description: "~50,000 passwords" },
+  large: { name: "Large", target: 100000, description: "~100,000 passwords" },
+  larger: { name: "Larger", target: 1000000, description: "~1 million passwords" },
+  largest: { name: "Largest", target: 10000000, description: "~10 million passwords" }
 } as const;
 
 const formSchema = z.object({
@@ -33,7 +34,7 @@ const formSchema = z.object({
   useLeetSpeak: z.boolean(),
   useSpecialChars: z.boolean(),
   useReverse: z.boolean(),
-  listSize: z.enum(["small", "medium", "big", "large", "larger"]).default("medium"),
+  listSize: z.enum(["small", "medium", "big", "large", "larger", "largest"]).default("medium"),
 });
 
 export function PasswordForm() {
