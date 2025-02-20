@@ -1,10 +1,10 @@
+
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Save, Loader2, Database, Shield } from "lucide-react";
-import { PasswordStrength } from "@/components/ui/password-strength";
+import { Save, Loader2, Database } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,6 @@ const formSchema = z.object({
   useLeetSpeak: z.boolean(),
   useSpecialChars: z.boolean(),
   useReverse: z.boolean(),
-  showStrengthAnalysis: z.boolean(),
   listSize: z.enum(["small", "medium", "big", "large", "larger", "largest"]).default("medium"),
 });
 
@@ -59,7 +58,6 @@ export function PasswordForm() {
       useLeetSpeak: true,
       useSpecialChars: true,
       useReverse: true,
-      showStrengthAnalysis: false,
       listSize: "medium",
     },
   });
@@ -83,9 +81,8 @@ export function PasswordForm() {
       const generator = generateWordlistChunks(formattedValues);
       const allPasswords: string[] = [];
       let chunkCount = 0;
-      const estimatedChunks = Math.ceil(targetSize / 1000); // Each chunk is ~1000 passwords
+      const estimatedChunks = Math.ceil(targetSize / 1000);
 
-      // Process chunks with setTimeout to avoid blocking UI
       const processNextChunk = () => {
         const result = generator.next();
         if (!result.done && result.value && allPasswords.length < targetSize) {
@@ -94,7 +91,6 @@ export function PasswordForm() {
           setProgress(Math.min(Math.round((chunkCount / estimatedChunks) * 100), 99));
           setTimeout(processNextChunk, 0);
         } else {
-          // Generation complete
           const uniquePasswords = Array.from(new Set(allPasswords));
           const finalList = uniquePasswords.slice(0, targetSize);
           setWordlist(finalList);
@@ -361,39 +357,6 @@ export function PasswordForm() {
                   Download
                 </Button>
               </div>
-              <FormField
-                control={form.control}
-                name="showStrengthAnalysis"
-                render={({ field }) => (
-                  <FormItem className="flex items-center space-x-2 mb-4">
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <div>
-                      <FormLabel>Show Strength Analysis</FormLabel>
-                      <FormDescription>View password strength for generated words</FormDescription>
-                    </div>
-                  </FormItem>
-                )}
-              />
-              {form.watch("showStrengthAnalysis") && (
-                <Form {...form}>
-                  <div className="mb-4">
-                    <h4 className="text-sm font-medium mb-2">Password Strength Analysis</h4>
-                    {wordlist.slice(0, 10).map((word, index) => (
-                      <div key={index} className="mb-2">
-                        <div className="flex justify-between items-center mb-1">
-                          <code className="text-sm">{word}</code>
-                        </div>
-                        <PasswordStrength password={word} />
-                      </div>
-                    ))}
-                  </div>
-                </Form>
-              )}
               <div className="max-h-60 overflow-auto font-mono text-sm">
                 {wordlist.slice(0, 100).map((word, index) => (
                   <div key={index} className="py-1 border-b border-primary/10">
