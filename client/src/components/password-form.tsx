@@ -262,7 +262,9 @@ export function PasswordForm() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border rounded-lg bg-black/20">
+            <h3 className="col-span-full text-lg font-semibold mb-2">Advanced Options</h3>
+
             <FormField
               control={form.control}
               name="useLeetSpeak"
@@ -274,7 +276,10 @@ export function PasswordForm() {
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
-                  <FormLabel>L33t Speak</FormLabel>
+                  <div>
+                    <FormLabel>L33t Speak</FormLabel>
+                    <FormDescription>Use advanced character substitutions</FormDescription>
+                  </div>
                 </FormItem>
               )}
             />
@@ -290,7 +295,10 @@ export function PasswordForm() {
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
-                  <FormLabel>Special Characters</FormLabel>
+                  <div>
+                    <FormLabel>Special Characters</FormLabel>
+                    <FormDescription>Add special characters to variations</FormDescription>
+                  </div>
                 </FormItem>
               )}
             />
@@ -306,7 +314,10 @@ export function PasswordForm() {
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
-                  <FormLabel>Reverse Words</FormLabel>
+                  <div>
+                    <FormLabel>Reverse Words</FormLabel>
+                    <FormDescription>Include reversed word variations</FormDescription>
+                  </div>
                 </FormItem>
               )}
             />
