@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Save, Loader2, Database } from "lucide-react";
+import { Save, Loader2, Database, Shield } from "lucide-react";
+import { PasswordStrength } from "@/components/ui/password-strength";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -346,6 +347,17 @@ export function PasswordForm() {
                   <Save className="w-4 h-4 mr-2" />
                   Download
                 </Button>
+              </div>
+              <div className="mb-4">
+                <h4 className="text-sm font-medium mb-2">Password Strength Analysis</h4>
+                {wordlist.slice(0, 10).map((word, index) => (
+                  <div key={index} className="mb-2">
+                    <div className="flex justify-between items-center mb-1">
+                      <code className="text-sm">{word}</code>
+                    </div>
+                    <PasswordStrength password={word} />
+                  </div>
+                ))}
               </div>
               <div className="max-h-60 overflow-auto font-mono text-sm">
                 {wordlist.slice(0, 100).map((word, index) => (
