@@ -3,14 +3,23 @@ import { motion, AnimatePresence } from "framer-motion";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Save, Loader2 } from "lucide-react";
-import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Save, Loader2, Database } from "lucide-react";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateWordlistChunks } from "@/lib/password-generator";
 import { useSoundEffects } from "@/hooks/use-sound-effects";
+
+const LIST_SIZES = {
+  small: { name: "Small", target: 1000, description: "~1,000 passwords" },
+  medium: { name: "Medium", target: 5000, description: "~5,000 passwords" },
+  big: { name: "Big", target: 10000, description: "~10,000 passwords" },
+  large: { name: "Large", target: 15000, description: "~15,000 passwords" },
+  larger: { name: "Larger", target: 20000, description: "~20,000+ passwords" }
+} as const;
 
 const formSchema = z.object({
   firstName: z.string().min(1),
@@ -24,6 +33,7 @@ const formSchema = z.object({
   useLeetSpeak: z.boolean(),
   useSpecialChars: z.boolean(),
   useReverse: z.boolean(),
+  listSize: z.enum(["small", "medium", "big", "large", "larger"]).default("medium"),
 });
 
 export function PasswordForm() {
@@ -46,6 +56,7 @@ export function PasswordForm() {
       useLeetSpeak: true,
       useSpecialChars: true,
       useReverse: true,
+      listSize: "medium",
     },
   });
 
@@ -64,22 +75,25 @@ export function PasswordForm() {
         favoriteColors: values.favoriteColors.split(",").map(s => s.trim()).filter(Boolean),
       };
 
+      const targetSize = LIST_SIZES[values.listSize].target;
       const generator = generateWordlistChunks(formattedValues);
       const allPasswords: string[] = [];
       let chunkCount = 0;
-      const estimatedChunks = 5; // Approximate number of chunks
+      const estimatedChunks = Math.ceil(targetSize / 1000); // Each chunk is ~1000 passwords
 
       // Process chunks with setTimeout to avoid blocking UI
       const processNextChunk = () => {
         const result = generator.next();
-        if (!result.done && result.value) {
+        if (!result.done && result.value && allPasswords.length < targetSize) {
           allPasswords.push(...result.value);
           chunkCount++;
           setProgress(Math.min(Math.round((chunkCount / estimatedChunks) * 100), 99));
           setTimeout(processNextChunk, 0);
         } else {
           // Generation complete
-          setWordlist(Array.from(new Set(allPasswords))); // Remove duplicates
+          const uniquePasswords = Array.from(new Set(allPasswords));
+          const finalList = uniquePasswords.slice(0, targetSize);
+          setWordlist(finalList);
           setProgress(100);
           setIsGenerating(false);
           playSuccess();
@@ -117,7 +131,7 @@ export function PasswordForm() {
                 <FormItem>
                   <FormLabel>First Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John" {...field} />
+                    <Input placeholder="Enter first name..." className="placeholder:text-muted-foreground/50" {...field} />
                   </FormControl>
                 </FormItem>
               )}
@@ -130,7 +144,7 @@ export function PasswordForm() {
                 <FormItem>
                   <FormLabel>Last Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Doe" {...field} />
+                    <Input placeholder="Enter last name..." className="placeholder:text-muted-foreground/50" {...field} />
                   </FormControl>
                 </FormItem>
               )}
@@ -143,7 +157,7 @@ export function PasswordForm() {
                 <FormItem>
                   <FormLabel>Username</FormLabel>
                   <FormControl>
-                    <Input placeholder="johndoe" {...field} />
+                    <Input placeholder="Enter username..." className="placeholder:text-muted-foreground/50" {...field} />
                   </FormControl>
                 </FormItem>
               )}
@@ -169,7 +183,7 @@ export function PasswordForm() {
                 <FormItem>
                   <FormLabel>Nicknames (comma-separated)</FormLabel>
                   <FormControl>
-                    <Input placeholder="johnny,j-dog" {...field} />
+                    <Input placeholder="johnny, j-dog..." className="placeholder:text-muted-foreground/50" {...field} />
                   </FormControl>
                 </FormItem>
               )}
@@ -182,7 +196,7 @@ export function PasswordForm() {
                 <FormItem>
                   <FormLabel>Favorite Persons (comma-separated)</FormLabel>
                   <FormControl>
-                    <Input placeholder="jane,bob" {...field} />
+                    <Input placeholder="jane, bob..." className="placeholder:text-muted-foreground/50" {...field} />
                   </FormControl>
                 </FormItem>
               )}
@@ -195,7 +209,7 @@ export function PasswordForm() {
                 <FormItem>
                   <FormLabel>Favorite Movies (comma-separated)</FormLabel>
                   <FormControl>
-                    <Input placeholder="matrix,avatar" {...field} />
+                    <Input placeholder="matrix, avatar..." className="placeholder:text-muted-foreground/50" {...field} />
                   </FormControl>
                 </FormItem>
               )}
@@ -208,8 +222,39 @@ export function PasswordForm() {
                 <FormItem>
                   <FormLabel>Favorite Colors (comma-separated)</FormLabel>
                   <FormControl>
-                    <Input placeholder="blue,red" {...field} />
+                    <Input placeholder="blue, red..." className="placeholder:text-muted-foreground/50" {...field} />
                   </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="listSize"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Wordlist Size</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange} 
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select size" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {Object.entries(LIST_SIZES).map(([key, { name, description }]) => (
+                        <SelectItem key={key} value={key}>
+                          <span className="font-medium">{name}</span>
+                          <span className="ml-2 text-muted-foreground">({description})</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Choose the size of your wordlist. Larger lists will take longer to generate.
+                  </FormDescription>
                 </FormItem>
               )}
             />
@@ -267,10 +312,15 @@ export function PasswordForm() {
 
           <Button type="submit" className="w-full" disabled={isGenerating}>
             {isGenerating ? (
-              <>
+              <motion.div 
+                className="flex items-center"
+                animate={{ scale: [1, 1.2, 1] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              >
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Database className="mr-2 h-4 w-4 animate-pulse" />
                 Generating ({progress}%)...
-              </>
+              </motion.div>
             ) : (
               'Generate Wordlist'
             )}

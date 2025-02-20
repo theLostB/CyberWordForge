@@ -16,21 +16,57 @@ type UserInfo = {
 
 // Enhanced leetspeak map
 const leetSpeakMap: Record<string, string[]> = {
-  'a': ['4', '@'],
-  'b': ['8', '6'],
-  'e': ['3'],
-  'g': ['9'],
-  'i': ['1', '!'],
-  'l': ['1'],
-  'o': ['0'],
-  's': ['5', '$'],
-  't': ['7'],
-  'z': ['2']
+  'a': ['4', '@', '/-\\', '∆'],
+  'b': ['8', '6', '|3', 'ß'],
+  'c': ['(', '{', '[', '©'],
+  'e': ['3', '€', '£', '∑'],
+  'g': ['9', '6', '&', 'С'],
+  'h': ['#', '|-|', '}{', 'н'],
+  'i': ['1', '!', '|', 'ï'],
+  'l': ['1', '|', '£', 'Ł'],
+  'o': ['0', '()', '[]', 'Ø'],
+  's': ['5', '$', '§', '∫'],
+  't': ['7', '+', '†', 'τ'],
+  'x': ['×', '><', 'Ж', '✗'],
+  'z': ['2', 'ʒ', '≥', 'ž']
 };
 
-const separators = ['', '.', '_', '-', '@', '#', '$'];
-const commonNumbers = ['123', '1234', '12345', '321', '666'];
-const yearRange = Array.from({ length: 10 }, (_, i) => (2025 - i).toString());
+// Common patterns and substitutions
+const separators = ['', '.', '_', '-', '@', '#', '$', '!', '*', '&', '^', '~', '+'];
+const commonPatterns = ['123', '1234', '12345', '321', '666', '777', '007', '999', '111', '000'];
+const yearRange = Array.from({ length: 25 }, (_, i) => (2025 - i).toString());
+const specialEndings = ['!', '@', '#', '$', '%', '^', '&', '*', '?', '!!', '@@', '##', '$$'];
+
+// Markov chain for common password patterns
+const commonPatternTransitions: Record<string, string[]> = {
+  'a': ['b', 'n', 'r', 's', 't'],
+  'e': ['r', 'n', 's', 'a'],
+  'i': ['n', 'l', 't', 'o'],
+  'o': ['n', 'r', 'l', 'v'],
+  'n': ['g', 't', 'd', 'e'],
+  's': ['t', 'h', 'e', 'o'],
+  't': ['h', 'e', 'o', 'r'],
+  'h': ['e', 'a', 'i', 'o'],
+  'r': ['e', 'a', 'o', 'i'],
+  'l': ['e', 'i', 'o', 'y']
+};
+
+// Word mangling patterns
+const wordManglingRules = [
+  (word: string) => word.charAt(0).toUpperCase() + word.slice(1),
+  (word: string) => word.toUpperCase(),
+  (word: string) => word.split('').map((c, i) => i % 2 === 0 ? c.toUpperCase() : c).join(''),
+  (word: string) => word.split('').map((c, i) => i % 2 === 1 ? c.toUpperCase() : c).join(''),
+];
+
+// Common password structures
+const commonPasswordStructures = [
+  (word: string) => word + '123',
+  (word: string) => word.charAt(0).toUpperCase() + word.slice(1) + '!',
+  (word: string) => word + '@2025',
+  (word: string) => word.toUpperCase() + '!@#',
+  (word: string) => word + word.split('').reverse().join(''),
+];
 
 export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
   const baseWords = new Set<string>();
@@ -54,58 +90,125 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
     return null;
   }
 
-  // Process a basic word with its variations
-  function* processWord(word: string): Generator<string[]> {
-    if (!word) return;
-    let chunk = addWord(word);
-    if (chunk) yield chunk;
+  // Generate Markov chain variations
+  function* generateMarkovVariations(word: string): Generator<string[]> {
+    const chars = word.toLowerCase().split('');
+    for (let i = 0; i < chars.length - 1; i++) {
+      const transitions = commonPatternTransitions[chars[i]];
+      if (transitions) {
+        for (const nextChar of transitions) {
+          const newWord = chars.map((c, idx) => idx === i + 1 ? nextChar : c).join('');
+          const chunk = addWord(newWord);
+          if (chunk) yield chunk;
+        }
+      }
+    }
+  }
 
-    // Leetspeak variations
-    if (info.useLeetSpeak) {
-      const chars = word.toLowerCase().split('');
-      for (let i = 0; i < chars.length; i++) {
-        const leetChars = leetSpeakMap[chars[i]];
-        if (leetChars) {
-          for (const leetChar of leetChars) {
-            const leetWord = chars.map((c, idx) => idx === i ? leetChar : c).join('');
-            chunk = addWord(leetWord);
+  // Advanced word mangling
+  function* generateMangledVariations(word: string): Generator<string[]> {
+    for (const rule of wordManglingRules) {
+      const mangled = rule(word);
+      const chunk = addWord(mangled);
+      if (chunk) yield chunk;
+
+      // Add special endings to mangled versions
+      if (info.useSpecialChars) {
+        for (const ending of specialEndings) {
+          const withEnding = mangled + ending;
+          const chunk = addWord(withEnding);
+          if (chunk) yield chunk;
+        }
+      }
+    }
+  }
+
+  // Generate leetspeak variations with advanced patterns
+  function* generateLeetVariations(word: string): Generator<string[]> {
+    if (!info.useLeetSpeak) return;
+
+    const chars = word.toLowerCase().split('');
+    for (let i = 0; i < chars.length; i++) {
+      const leetChars = leetSpeakMap[chars[i]];
+      if (leetChars) {
+        for (const leetChar of leetChars) {
+          // Single character replacement
+          const leetWord = chars.map((c, idx) => idx === i ? leetChar : c).join('');
+          let chunk = addWord(leetWord);
+          if (chunk) yield chunk;
+
+          // Add common patterns to leet versions
+          for (const pattern of commonPatterns) {
+            chunk = addWord(leetWord + pattern);
+            if (chunk) yield chunk;
+          }
+
+          // Add year variations to leet versions
+          for (const year of yearRange.slice(0, 5)) { // Limit years for leet versions
+            chunk = addWord(leetWord + year);
             if (chunk) yield chunk;
           }
         }
       }
     }
+  }
 
-    // Reverse word
+  // Process a word with all variations
+  function* processWord(word: string): Generator<string[]> {
+    if (!word) return;
+
+    // Base word
+    let chunk = addWord(word);
+    if (chunk) yield chunk;
+
+    // Generate variations
+    for (const structure of commonPasswordStructures) {
+      chunk = addWord(structure(word));
+      if (chunk) yield chunk;
+    }
+
+    // Leetspeak variations
+    for (const chunk of generateLeetVariations(word)) {
+      yield chunk;
+    }
+
+    // Markov chain variations
+    for (const chunk of generateMarkovVariations(word)) {
+      yield chunk;
+    }
+
+    // Word mangling variations
+    for (const chunk of generateMangledVariations(word)) {
+      yield chunk;
+    }
+
+    // Reverse word if enabled
     if (info.useReverse) {
       const reversed = word.split('').reverse().join('');
       chunk = addWord(reversed);
       if (chunk) yield chunk;
-    }
 
-    // Add numbers and years
-    for (const num of commonNumbers) {
-      chunk = addWord(word + num);
-      if (chunk) yield chunk;
-    }
-
-    for (const year of yearRange) {
-      chunk = addWord(word + year);
-      if (chunk) yield chunk;
+      // Apply variations to reversed word
+      for (const chunk of generateMangledVariations(reversed)) {
+        yield chunk;
+      }
     }
   }
 
-  // Process name combinations
+  // Process base information
   for (const word of [info.firstName, info.lastName, info.username]) {
     for (const chunk of processWord(word)) {
       yield chunk;
     }
   }
 
-  // Process combined names
+  // Generate combined variations
   for (const sep of separators) {
+    // Combine first and last name
     for (const chunk of processWord(`${info.firstName}${sep}${info.lastName}`)) {
       yield chunk;
     }
+    // Reverse combination
     if (sep) {
       for (const chunk of processWord(`${info.lastName}${sep}${info.firstName}`)) {
         yield chunk;
@@ -124,6 +227,7 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
       yield chunk;
     }
 
+    // Combine nicknames with last name
     for (const sep of separators) {
       if (sep) {
         for (const chunk of processWord(`${nickname}${sep}${info.lastName}`)) {
@@ -161,7 +265,7 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
     }
   }
 
-  // Process favorites
+  // Process favorites with advanced combinations
   const favorites = [
     ...info.favoritePersons,
     ...info.favoriteMovies,
@@ -173,6 +277,7 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
       yield chunk;
     }
 
+    // Combine favorites with name variations
     for (const sep of separators) {
       if (sep) {
         for (const chunk of processWord(`${info.firstName}${sep}${favorite}`)) {
@@ -190,5 +295,4 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
   }
 }
 
-// Clean up the exports
 export type { UserInfo };
