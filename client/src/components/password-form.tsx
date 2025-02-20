@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
-import { generateWordlist } from "@/lib/password-generator";
+import { generateWordlistChunks } from "@/lib/password-generator";
 import { useSoundEffects } from "@/hooks/use-sound-effects";
 
 const formSchema = z.object({
@@ -50,42 +50,48 @@ export function PasswordForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    playClick();
-    setIsGenerating(true);
-    setProgress(0);
+    try {
+      playClick();
+      setIsGenerating(true);
+      setProgress(0);
+      setWordlist([]);
 
-    // Clear previous wordlist
-    setWordlist([]);
+      const formattedValues = {
+        ...values,
+        nicknames: values.nicknames.split(",").map(s => s.trim()).filter(Boolean),
+        favoritePersons: values.favoritePersons.split(",").map(s => s.trim()).filter(Boolean),
+        favoriteMovies: values.favoriteMovies.split(",").map(s => s.trim()).filter(Boolean),
+        favoriteColors: values.favoriteColors.split(",").map(s => s.trim()).filter(Boolean),
+      };
 
-    // Use setTimeout to allow the UI to update before heavy computation
-    setTimeout(() => {
-      try {
-        // Generate wordlist
-        const generated = generateWordlist({
-          ...values,
-          nicknames: values.nicknames.split(",").map(s => s.trim()),
-          favoritePersons: values.favoritePersons.split(",").map(s => s.trim()),
-          favoriteMovies: values.favoriteMovies.split(",").map(s => s.trim()),
-          favoriteColors: values.favoriteColors.split(",").map(s => s.trim()),
-        });
+      const generator = generateWordlistChunks(formattedValues);
+      const allPasswords: string[] = [];
+      let chunkCount = 0;
+      const estimatedChunks = 5; // Approximate number of chunks
 
-        // Simulate progress updates
-        let currentProgress = 0;
-        const progressInterval = setInterval(() => {
-          currentProgress += 10;
-          setProgress(currentProgress);
-          if (currentProgress >= 100) {
-            clearInterval(progressInterval);
-            setWordlist(generated);
-            setIsGenerating(false);
-            playSuccess();
-          }
-        }, 100);
-      } catch (error) {
-        console.error('Error generating wordlist:', error);
-        setIsGenerating(false);
-      }
-    }, 100);
+      // Process chunks with setTimeout to avoid blocking UI
+      const processNextChunk = () => {
+        const result = generator.next();
+        if (!result.done && result.value) {
+          allPasswords.push(...result.value);
+          chunkCount++;
+          setProgress(Math.min(Math.round((chunkCount / estimatedChunks) * 100), 99));
+          setTimeout(processNextChunk, 0);
+        } else {
+          // Generation complete
+          setWordlist(Array.from(new Set(allPasswords))); // Remove duplicates
+          setProgress(100);
+          setIsGenerating(false);
+          playSuccess();
+        }
+      };
+
+      processNextChunk();
+    } catch (error) {
+      console.error('Error generating wordlist:', error);
+      setIsGenerating(false);
+      setProgress(0);
+    }
   };
 
   const downloadWordlist = () => {
