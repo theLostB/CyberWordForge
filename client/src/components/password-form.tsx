@@ -17,9 +17,9 @@ const LIST_SIZES = {
   small: { name: "Small", target: 1000, description: "~1,000 passwords" },
   medium: { name: "Medium", target: 10000, description: "~10,000 passwords" },
   big: { name: "Big", target: 50000, description: "~50,000 passwords" },
-  large: { name: "Large", target: 100000, description: "~100,000 passwords" },
-  larger: { name: "Larger", target: 1000000, description: "~1 million passwords" },
-  largest: { name: "Largest", target: 10000000, description: "~10 million passwords" }
+  large: { name: "Large", target: 100000, description: "~100,000 passwords (if possible)" },
+  larger: { name: "Larger", target: 1000000, description: "~1 million passwords (if possible)" },
+  largest: { name: "Largest", target: 10000000, description: "~10 million passwords (if possible)" }
 } as const;
 
 const formSchema = z.object({

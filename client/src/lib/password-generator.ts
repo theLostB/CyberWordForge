@@ -51,10 +51,10 @@ const keyboardPatterns = [
   '7ujm', '8ik,', '9ol.', '0p;/',
 ];
 
-// Advanced separators (reduced space usage)
+// Advanced separators (NO spaces)
 const separators = [
   '', '.', '_', '-', '@', '#', '$', '!', '*', '&', '^', '~', '+',
-  ':', ';', '=', '+', '<', '>', '|', '\\', '/',
+  ':', ';', '=', '<', '>', '|', '\\', '/', '.'
 ];
 
 // Common password patterns from research
@@ -103,7 +103,7 @@ const nameMutations = [
   (name: string) => name.split('').join('_'),
 ];
 
-// Date format variations
+// Date format variations (without spaces)
 function* generateDateVariations(date: string): Generator<string> {
   const d = new Date(date);
   const day = d.getDate().toString().padStart(2, '0');
@@ -127,6 +127,11 @@ function* generateDateVariations(date: string): Generator<string> {
   yield* variations;
 }
 
+// Helper function to sanitize input (remove spaces)
+function sanitizeInput(word: string): string {
+  return word.replace(/\s+/g, '');
+}
+
 export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
   const baseWords = new Set<string>();
   const MAX_CHUNK_SIZE = 1000;
@@ -135,7 +140,7 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
   // Helper function to add a word and return a chunk if size limit reached
   function addWord(word: string): string[] | null {
     if (!word || word.length < 3 || word.length > 30) return null;
-    const normalized = word.toLowerCase().trim();
+    const normalized = sanitizeInput(word.toLowerCase().trim());
     if (baseWords.has(normalized)) return null;
 
     baseWords.add(normalized);
@@ -197,6 +202,7 @@ export function* generateWordlistChunks(info: UserInfo): Generator<string[]> {
 
   // Process a word with all variations
   function* processWord(word: string): Generator<string[]> {
+    word = sanitizeInput(word);
     if (!word) return;
 
     // Base mutations
