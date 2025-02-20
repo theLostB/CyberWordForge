@@ -354,6 +354,7 @@ export function PasswordForm() {
                       <Input 
                         {...field}
                         placeholder="[A-Z]{2}[0-9]{4}, [a-z]{3}[!@#]{1}"
+                        className="placeholder:text-muted-foreground/50"
                       />
                     </FormControl>
                     <FormDescription>
