@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from 'react';
 import { Progress } from './progress';
+import { Form } from 'react-hook-form'; // Or your Form library
 
 interface PasswordStrengthProps {
   password: string;
@@ -14,22 +14,22 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
   useEffect(() => {
     const calculateStrength = (pass: string) => {
       let score = 0;
-      
+
       // Length check
       if (pass.length >= 8) score += 20;
       if (pass.length >= 12) score += 10;
-      
+
       // Character variety
       if (/[A-Z]/.test(pass)) score += 10;
       if (/[a-z]/.test(pass)) score += 10;
       if (/[0-9]/.test(pass)) score += 10;
       if (/[^A-Za-z0-9]/.test(pass)) score += 15;
-      
+
       // Special patterns
       if (/(.)\1\1/.test(pass)) score -= 10; // Repeating characters
       if (/^[A-Za-z]+$/.test(pass)) score -= 10; // Only letters
       if (/^[0-9]+$/.test(pass)) score -= 10; // Only numbers
-      
+
       // Common patterns check
       const commonPatterns = ['123', 'abc', 'qwerty', 'password', 'admin'];
       if (commonPatterns.some(pattern => pass.toLowerCase().includes(pattern))) {
@@ -45,28 +45,29 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
       if (pass.length >= 12) details.push("Length is good");
       else if (pass.length >= 8) details.push("Length is acceptable");
       else details.push("Password is too short");
-      
+
       if (/[A-Z]/.test(pass)) details.push("Has uppercase");
       if (/[a-z]/.test(pass)) details.push("Has lowercase");
       if (/[0-9]/.test(pass)) details.push("Has numbers");
       if (/[^A-Za-z0-9]/.test(pass)) details.push("Has special chars");
-      
+
       setDetails(details);
-      return Math.max(0, Math.min(100, score));
+      score = Math.min(100, Math.max(0, score));
+      return score;
     };
 
-    const getStrengthLabel = (score: number) => {
-      if (score < 30) return 'Very Weak';
-      if (score < 50) return 'Weak';
-      if (score < 70) return 'Moderate';
-      if (score < 90) return 'Strong';
-      return 'Very Strong';
-    };
-
-    const newStrength = calculateStrength(password);
-    setStrength(newStrength);
-    setFeedback(getStrengthLabel(newStrength));
+    const score = calculateStrength(password);
+    setStrength(score);
+    setFeedback(getStrengthLabel(score));
   }, [password]);
+
+  const getStrengthLabel = (score: number) => {
+    if (score < 30) return 'Very Weak';
+    if (score < 50) return 'Weak';
+    if (score < 70) return 'Moderate';
+    if (score < 90) return 'Strong';
+    return 'Very Strong';
+  };
 
   const getStrengthColor = () => {
     if (strength < 30) return 'bg-red-500';
@@ -77,6 +78,7 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
   };
 
   return (
+    <Form> {/* Added Form.Root wrapper */}
     <div className="w-full space-y-2">
       <Progress value={strength} className={getStrengthColor()} />
       <div className="flex justify-between items-center">
@@ -93,5 +95,6 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
         <p className="text-sm font-semibold">{feedback}</p>
       </div>
     </div>
+    </Form> {/* Close Form wrapper */}
   );
 }
