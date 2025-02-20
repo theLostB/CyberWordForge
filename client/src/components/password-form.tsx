@@ -35,6 +35,7 @@ const formSchema = z.object({
   useLeetSpeak: z.boolean(),
   useSpecialChars: z.boolean(),
   useReverse: z.boolean(),
+  showStrengthAnalysis: z.boolean(),
   listSize: z.enum(["small", "medium", "big", "large", "larger", "largest"]).default("medium"),
 });
 
@@ -58,6 +59,7 @@ export function PasswordForm() {
       useLeetSpeak: true,
       useSpecialChars: true,
       useReverse: true,
+      showStrengthAnalysis: false,
       listSize: "medium",
     },
   });
@@ -359,17 +361,37 @@ export function PasswordForm() {
                   Download
                 </Button>
               </div>
-              <div className="mb-4">
-                <h4 className="text-sm font-medium mb-2">Password Strength Analysis</h4>
-                {wordlist.slice(0, 10).map((word, index) => (
-                  <div key={index} className="mb-2">
-                    <div className="flex justify-between items-center mb-1">
-                      <code className="text-sm">{word}</code>
+              <FormField
+                control={form.control}
+                name="showStrengthAnalysis"
+                render={({ field }) => (
+                  <FormItem className="flex items-center space-x-2 mb-4">
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <div>
+                      <FormLabel>Show Strength Analysis</FormLabel>
+                      <FormDescription>View password strength for generated words</FormDescription>
                     </div>
-                    <PasswordStrength password={word} />
-                  </div>
-                ))}
-              </div>
+                  </FormItem>
+                )}
+              />
+              {form.watch("showStrengthAnalysis") && (
+                <div className="mb-4">
+                  <h4 className="text-sm font-medium mb-2">Password Strength Analysis</h4>
+                  {wordlist.slice(0, 10).map((word, index) => (
+                    <div key={index} className="mb-2">
+                      <div className="flex justify-between items-center mb-1">
+                        <code className="text-sm">{word}</code>
+                      </div>
+                      <PasswordStrength password={word} />
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="max-h-60 overflow-auto font-mono text-sm">
                 {wordlist.slice(0, 100).map((word, index) => (
                   <div key={index} className="py-1 border-b border-primary/10">
