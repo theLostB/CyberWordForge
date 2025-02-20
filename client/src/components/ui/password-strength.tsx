@@ -1,6 +1,6 @@
+
 import { useEffect, useState } from 'react';
 import { Progress } from './progress';
-import { Form } from 'react-hook-form'; // Or your Form library
 
 interface PasswordStrengthProps {
   password: string;
@@ -36,11 +36,6 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
         score -= 15;
       }
 
-      // Entropy calculation
-      const entropy = Math.log2(Math.pow(pass.length, pass.length));
-      score += Math.min(25, entropy / 4);
-
-      // Set feedback details
       const details = [];
       if (pass.length >= 12) details.push("Length is good");
       else if (pass.length >= 8) details.push("Length is acceptable");
@@ -78,7 +73,6 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
   };
 
   return (
-    <Form> {/* Added Form.Root wrapper */}
     <div className="w-full space-y-2">
       <Progress value={strength} className={getStrengthColor()} />
       <div className="flex justify-between items-center">
@@ -95,6 +89,5 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
         <p className="text-sm font-semibold">{feedback}</p>
       </div>
     </div>
-    </Form> {/* Close Form wrapper */}
   );
 }
