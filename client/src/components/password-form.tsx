@@ -59,7 +59,8 @@ export function PasswordForm() {
       useLeetSpeak: true,
       useSpecialChars: true,
       useReverse: true,
-      usePatterns: false, // Added default value for usePatterns
+      usePatterns: false,
+      pattern: "",
       listSize: "medium",
     },
   });
