@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateWordlistChunks } from "@/lib/password-generator";
-import { useSoundEffects } from "@/hooks/use-sound-effects";
+import { useSoundEffects } from "@/components/sound-effects";
 
 const LIST_SIZES = {
   small: { name: "Small", target: 1000, description: "~1,000 passwords" },
@@ -234,8 +234,8 @@ export function PasswordForm() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Wordlist Size</FormLabel>
-                  <Select 
-                    onValueChange={field.onChange} 
+                  <Select
+                    onValueChange={field.onChange}
                     defaultValue={field.value}
                   >
                     <FormControl>
@@ -312,7 +312,7 @@ export function PasswordForm() {
 
           <Button type="submit" className="w-full" disabled={isGenerating}>
             {isGenerating ? (
-              <motion.div 
+              <motion.div
                 className="flex items-center"
                 animate={{ scale: [1, 1.2, 1] }}
                 transition={{ duration: 1.5, repeat: Infinity }}
