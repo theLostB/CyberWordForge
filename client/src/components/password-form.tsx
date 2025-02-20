@@ -380,17 +380,19 @@ export function PasswordForm() {
                 )}
               />
               {form.watch("showStrengthAnalysis") && (
-                <div className="mb-4">
-                  <h4 className="text-sm font-medium mb-2">Password Strength Analysis</h4>
-                  {wordlist.slice(0, 10).map((word, index) => (
-                    <div key={index} className="mb-2">
-                      <div className="flex justify-between items-center mb-1">
-                        <code className="text-sm">{word}</code>
+                <Form {...form}>
+                  <div className="mb-4">
+                    <h4 className="text-sm font-medium mb-2">Password Strength Analysis</h4>
+                    {wordlist.slice(0, 10).map((word, index) => (
+                      <div key={index} className="mb-2">
+                        <div className="flex justify-between items-center mb-1">
+                          <code className="text-sm">{word}</code>
+                        </div>
+                        <PasswordStrength password={word} />
                       </div>
-                      <PasswordStrength password={word} />
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                </Form>
               )}
               <div className="max-h-60 overflow-auto font-mono text-sm">
                 {wordlist.slice(0, 100).map((word, index) => (
