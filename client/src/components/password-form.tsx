@@ -34,7 +34,8 @@ const formSchema = z.object({
   useLeetSpeak: z.boolean(),
   useSpecialChars: z.boolean(),
   useReverse: z.boolean(),
-  usePatterns: z.boolean(), // Added for pattern control
+  usePatterns: z.boolean(),
+  pattern: z.string().optional(),
   listSize: z.enum(["small", "medium", "big", "large", "larger", "largest"]).default("medium"),
 });
 
@@ -343,7 +344,24 @@ export function PasswordForm() {
 
           {form.watch("usePatterns") && (
             <div className="mb-4">
-              <PasswordPattern />
+              <FormField
+                control={form.control}
+                name="pattern"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Custom Pattern (comma-separated)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        {...field}
+                        placeholder="[A-Z]{2}[0-9]{4}, [a-z]{3}[!@#]{1}"
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Enter patterns for password generation (e.g., [A-Z]{2}[0-9]{4})
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
             </div>
           )}
 
