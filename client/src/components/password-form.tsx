@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,6 +34,7 @@ const formSchema = z.object({
   useLeetSpeak: z.boolean(),
   useSpecialChars: z.boolean(),
   useReverse: z.boolean(),
+  usePatterns: z.boolean(), // Added for pattern control
   listSize: z.enum(["small", "medium", "big", "large", "larger", "largest"]).default("medium"),
 });
 
@@ -58,6 +58,7 @@ export function PasswordForm() {
       useLeetSpeak: true,
       useSpecialChars: true,
       useReverse: true,
+      usePatterns: false, // Added default value for usePatterns
       listSize: "medium",
     },
   });
@@ -319,7 +320,32 @@ export function PasswordForm() {
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="usePatterns"
+              render={({ field }) => (
+                <FormItem className="flex items-center space-x-2">
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <div>
+                    <FormLabel>Use Patterns</FormLabel>
+                    <FormDescription>Enable pattern-based generation</FormDescription>
+                  </div>
+                </FormItem>
+              )}
+            />
           </div>
+
+          {form.watch("usePatterns") && (
+            <div className="mb-4">
+              <PasswordPattern />
+            </div>
+          )}
 
           <Button type="submit" className="w-full" disabled={isGenerating}>
             {isGenerating ? (
@@ -375,4 +401,9 @@ export function PasswordForm() {
       </AnimatePresence>
     </div>
   );
+}
+
+function PasswordPattern() {
+  //  Implementation of the password pattern component would go here.  This is a placeholder.
+  return <div>Password Pattern Component (Implementation Needed)</div>;
 }
