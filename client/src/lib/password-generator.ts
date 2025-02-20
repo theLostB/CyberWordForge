@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 type UserInfo = {
   firstName: string;
   lastName: string;
@@ -25,75 +27,105 @@ const leetSpeakMap: Record<string, string> = {
   'z': '2'
 };
 
-const specialChars = ['!', '@', '#', '$', '%', '&', '*', '?', '.', '_'];
+const joiners = ['', '.', '_', '-', '@', '#', '$'];
 const commonNumbers = ['123', '1234', '12345', '123456', '321', '666', '777'];
+const yearNumbers = ['2024', '2023', '2022', '2021', '2020'];
 
 export function generateWordlist(info: UserInfo): string[] {
   const words: Set<string> = new Set();
 
-  // Helper function to add word and its variations
-  const addWord = (word: string) => {
-    if (!word) return;
-    const lowercaseWord = word.toLowerCase();
+  // Helper function to clean and normalize words
+  const normalizeWord = (word: string): string => {
+    return word.toLowerCase().replace(/\s+/g, '');
+  };
 
-    // Add base word
-    words.add(lowercaseWord);
-    words.add(lowercaseWord.charAt(0).toUpperCase() + lowercaseWord.slice(1));
+  // Helper function to extract username parts
+  const extractUsernameParts = (username: string): string[] => {
+    const parts = username
+      .split(/[._-]/)
+      .filter(part => part.length > 2)
+      .map(part => normalizeWord(part));
+    return [...new Set(parts)];
+  };
 
-    // Add with common numbers
-    commonNumbers.forEach(num => {
-      words.add(lowercaseWord + num);
-      if (info.useSpecialChars) {
-        specialChars.forEach(char => {
-          words.add(lowercaseWord + char + num);
-        });
-      }
-    });
+  // Helper function to add word variations
+  const addWordVariations = (word: string) => {
+    if (!word || word.length < 3) return;
+    const normalized = normalizeWord(word);
 
-    // Add leetspeak variations
+    // Base variations
+    words.add(normalized);
+    words.add(normalized.charAt(0).toUpperCase() + normalized.slice(1));
+
+    // Leetspeak variations
     if (info.useLeetSpeak) {
-      const leetVersion = convertToLeetSpeak(word);
+      const leetVersion = convertToLeetSpeak(normalized);
       words.add(leetVersion);
-      commonNumbers.forEach(num => {
-        words.add(leetVersion + num);
-      });
+
+      // Add number suffix to leet version
+      commonNumbers.forEach(num => words.add(leetVersion + num));
+      yearNumbers.forEach(year => words.add(leetVersion + year));
     }
 
-    // Add reversed variations
+    // Reverse variations
     if (info.useReverse) {
-      const reversed = reverseString(word);
+      const reversed = reverseString(normalized);
       words.add(reversed);
       if (info.useLeetSpeak) {
         words.add(convertToLeetSpeak(reversed));
       }
     }
 
-    // Add special character variations
-    if (info.useSpecialChars) {
-      specialChars.forEach(char => {
-        words.add(lowercaseWord + char);
-        if (info.useLeetSpeak) {
-          words.add(convertToLeetSpeak(word) + char);
-        }
-      });
-    }
+    // Add numbers
+    commonNumbers.forEach(num => words.add(normalized + num));
+    yearNumbers.forEach(year => words.add(normalized + year));
   };
 
-  // Generate combinations from name components
-  addWord(info.firstName);
-  addWord(info.lastName);
-  addWord(info.username);
-  addWord(`${info.firstName}${info.lastName}`);
-  addWord(`${info.firstName}.${info.lastName}`);
-  addWord(`${info.firstName}_${info.lastName}`);
+  // Helper function to combine words
+  const combineWords = (word1: string, word2: string) => {
+    if (!word1 || !word2) return;
+    const norm1 = normalizeWord(word1);
+    const norm2 = normalizeWord(word2);
+
+    joiners.forEach(joiner => {
+      const combined = `${norm1}${joiner}${norm2}`;
+      words.add(combined);
+      if (info.useLeetSpeak) {
+        words.add(convertToLeetSpeak(combined));
+      }
+
+      commonNumbers.forEach(num => words.add(combined + num));
+      yearNumbers.forEach(year => words.add(combined + year));
+    });
+  };
+
+  // Process username
+  const usernameParts = extractUsernameParts(info.username);
+  usernameParts.forEach(part => {
+    addWordVariations(part);
+    // Combine with numbers
+    commonNumbers.forEach(num => {
+      words.add(part + num);
+      if (info.useLeetSpeak) {
+        words.add(convertToLeetSpeak(part) + num);
+      }
+    });
+  });
+
+  // Process names
+  addWordVariations(info.firstName);
+  addWordVariations(info.lastName);
+
+  // Combine first and last names
+  combineWords(info.firstName, info.lastName);
 
   // Process nicknames
   info.nicknames.forEach(nickname => {
-    addWord(nickname);
-    addWord(`${nickname}${info.lastName}`);
+    addWordVariations(nickname);
+    combineWords(nickname, info.lastName);
   });
 
-  // Process birth date combinations
+  // Process birth date
   if (info.birthDate) {
     const date = new Date(info.birthDate);
     const year = date.getFullYear().toString();
@@ -101,7 +133,7 @@ export function generateWordlist(info: UserInfo): string[] {
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const day = date.getDate().toString().padStart(2, '0');
 
-    const dateCombos = [
+    const dateParts = [
       year,
       shortYear,
       month + day,
@@ -113,31 +145,36 @@ export function generateWordlist(info: UserInfo): string[] {
     ];
 
     // Add date combinations to existing words
-    const currentWords = Array.from(words);
-    currentWords.forEach(word => {
-      dateCombos.forEach(date => {
+    const baseWords = Array.from(words);
+    baseWords.forEach(word => {
+      dateParts.forEach(date => {
         words.add(word + date);
+        joiners.forEach(joiner => {
+          if (joiner) words.add(word + joiner + date);
+        });
       });
     });
   }
 
-  // Process favorites with combinations
+  // Process favorites
   const favorites = [
     ...info.favoritePersons,
     ...info.favoriteMovies,
     ...info.favoriteColors
-  ];
+  ].map(normalizeWord);
 
   favorites.forEach(favorite => {
-    addWord(favorite);
-    addWord(`${info.firstName}${favorite}`);
-    addWord(`${favorite}${info.firstName}`);
+    addWordVariations(favorite);
+    // Combine with first name
+    combineWords(info.firstName, favorite);
+    // Combine with username parts
+    usernameParts.forEach(part => combineWords(part, favorite));
   });
 
   // Generate combinations between favorites
   for (let i = 0; i < favorites.length; i++) {
     for (let j = i + 1; j < favorites.length; j++) {
-      addWord(`${favorites[i]}${favorites[j]}`);
+      combineWords(favorites[i], favorites[j]);
     }
   }
 
