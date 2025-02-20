@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Save } from "lucide-react";
+import { Save, Loader2 } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,8 @@ const formSchema = z.object({
 
 export function PasswordForm() {
   const [wordlist, setWordlist] = useState<string[]>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [progress, setProgress] = useState(0);
   const { playClick, playSuccess } = useSoundEffects();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -47,16 +49,43 @@ export function PasswordForm() {
     },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
     playClick();
-    const generated = generateWordlist({
-      ...values,
-      nicknames: values.nicknames.split(","),
-      favoritePersons: values.favoritePersons.split(","),
-      favoriteMovies: values.favoriteMovies.split(","),
-      favoriteColors: values.favoriteColors.split(","),
-    });
-    setWordlist(generated);
+    setIsGenerating(true);
+    setProgress(0);
+
+    // Clear previous wordlist
+    setWordlist([]);
+
+    // Use setTimeout to allow the UI to update before heavy computation
+    setTimeout(() => {
+      try {
+        // Generate wordlist
+        const generated = generateWordlist({
+          ...values,
+          nicknames: values.nicknames.split(",").map(s => s.trim()),
+          favoritePersons: values.favoritePersons.split(",").map(s => s.trim()),
+          favoriteMovies: values.favoriteMovies.split(",").map(s => s.trim()),
+          favoriteColors: values.favoriteColors.split(",").map(s => s.trim()),
+        });
+
+        // Simulate progress updates
+        let currentProgress = 0;
+        const progressInterval = setInterval(() => {
+          currentProgress += 10;
+          setProgress(currentProgress);
+          if (currentProgress >= 100) {
+            clearInterval(progressInterval);
+            setWordlist(generated);
+            setIsGenerating(false);
+            playSuccess();
+          }
+        }, 100);
+      } catch (error) {
+        console.error('Error generating wordlist:', error);
+        setIsGenerating(false);
+      }
+    }, 100);
   };
 
   const downloadWordlist = () => {
@@ -230,38 +259,53 @@ export function PasswordForm() {
             />
           </div>
 
-          <Button type="submit" className="w-full">
-            Generate Wordlist
+          <Button type="submit" className="w-full" disabled={isGenerating}>
+            {isGenerating ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Generating ({progress}%)...
+              </>
+            ) : (
+              'Generate Wordlist'
+            )}
           </Button>
         </form>
       </Form>
 
-      {wordlist.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <Card className="p-4 bg-black/50 border-primary/20">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">
-                Generated {wordlist.length} words
-              </h3>
-              <Button onClick={downloadWordlist} size="sm">
-                <Save className="w-4 h-4 mr-2" />
-                Download
-              </Button>
-            </div>
-            <div className="max-h-60 overflow-auto font-mono text-sm">
-              {wordlist.map((word, index) => (
-                <div key={index} className="py-1 border-b border-primary/10">
-                  {word}
-                </div>
-              ))}
-            </div>
-          </Card>
-        </motion.div>
-      )}
+      <AnimatePresence>
+        {wordlist.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.5 }}
+          >
+            <Card className="p-4 bg-black/50 border-primary/20">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold">
+                  Generated {wordlist.length.toLocaleString()} words
+                </h3>
+                <Button onClick={downloadWordlist} size="sm">
+                  <Save className="w-4 h-4 mr-2" />
+                  Download
+                </Button>
+              </div>
+              <div className="max-h-60 overflow-auto font-mono text-sm">
+                {wordlist.slice(0, 100).map((word, index) => (
+                  <div key={index} className="py-1 border-b border-primary/10">
+                    {word}
+                  </div>
+                ))}
+                {wordlist.length > 100 && (
+                  <div className="py-2 text-center text-muted-foreground">
+                    + {(wordlist.length - 100).toLocaleString()} more words...
+                  </div>
+                )}
+              </div>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
